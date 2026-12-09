@@ -22,19 +22,43 @@
  * with this file. If not, see
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GenerateNetworkTreeService = void 0;
 require("spinal-env-viewer-plugin-forge");
-const _ = require("lodash");
+const _ = __importStar(require("lodash"));
 const spinal_env_viewer_graph_service_1 = require("spinal-env-viewer-graph-service");
 const spinal_env_viewer_plugin_documentation_service_1 = require("spinal-env-viewer-plugin-documentation-service");
 // import { NetworkTreeService } from "./NetworkTreeService";
@@ -45,41 +69,37 @@ const AttributesUtilities_1 = require("../utilities/AttributesUtilities");
 const g_win = typeof window === "undefined" ? global : window;
 const bimObjectService = g_win.spinal.BimObjectService;
 class GenerateNetworkTreeService {
-    static getElementProperties(items, attributeName, namingConventionConfig) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!Array.isArray(items))
-                items = [items];
-            const promises = items.map(({ model, selection }) => {
-                return this._getItemPropertiesFormatted(model, selection, attributeName, namingConventionConfig);
-            });
-            return Promise.all(promises).then((result) => {
-                const resultFlatted = _.flattenDeep(result);
-                const res = {
-                    validItems: [],
-                    invalidItems: []
-                };
-                for (const el of resultFlatted) {
-                    if (el.property) {
-                        res.validItems.push(el);
-                    }
-                    else {
-                        res.invalidItems.push(el);
-                    }
+    static async getElementProperties(items, attributeName, namingConventionConfig) {
+        if (!Array.isArray(items))
+            items = [items];
+        const promises = items.map(({ model, selection }) => {
+            return this._getItemPropertiesFormatted(model, selection, attributeName, namingConventionConfig);
+        });
+        return Promise.all(promises).then((result) => {
+            const resultFlatted = _.flattenDeep(result);
+            const res = {
+                validItems: [],
+                invalidItems: []
+            };
+            for (const el of resultFlatted) {
+                if (el.property) {
+                    res.validItems.push(el);
                 }
-                return res;
-            });
+                else {
+                    res.invalidItems.push(el);
+                }
+            }
+            return res;
         });
     }
-    static createTree(automates, equipments, attrConfig) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return this._getTreeArray(automates, equipments, attrConfig).then((_a) => __awaiter(this, [_a], void 0, function* ({ tree, valids, invalids }) {
-                const treeL = yield this._TransformArrayToTree(tree);
-                return {
-                    tree: treeL,
-                    invalids,
-                    valids
-                };
-            }));
+    static async createTree(automates, equipments, attrConfig) {
+        return this._getTreeArray(automates, equipments, attrConfig).then(async ({ tree, valids, invalids }) => {
+            const treeL = await this._TransformArrayToTree(tree);
+            return {
+                tree: treeL,
+                invalids,
+                valids
+            };
         });
     }
     static createTreeNodes(contextId, nodeId, tree, dontCreateEmptyAutomate = true) {
@@ -102,79 +122,75 @@ class GenerateNetworkTreeService {
         }
         return res;
     }
-    static _createNodes(contextId, node, parentNodeId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            let id;
-            let relationName;
-            if (node.dbId) {
-                id = yield this._createBimObjectNode(node);
-                relationName = constants_1.NETWORK_BIMOJECT_RELATION;
+    static async _createNodes(contextId, node, parentNodeId) {
+        let id;
+        let relationName;
+        if (node.dbId) {
+            id = await this._createBimObjectNode(node);
+            relationName = constants_1.NETWORK_BIMOJECT_RELATION;
+        }
+        else {
+            id = spinal_env_viewer_graph_service_1.SpinalGraphService.createNode({
+                name: node.name,
+                type: constants_1.NETWORK_TYPE,
+                color: node.color,
+                isAutomate: node.isAutomate
+            }, new spinal_core_connectorjs_type_1.Model());
+            relationName = constants_1.NETWORK_RELATION;
+        }
+        return this._addSpinalAttribute(id, node.namingConvention).then(async () => {
+            try {
+                await spinal_env_viewer_graph_service_1.SpinalGraphService.addChildInContext(parentNodeId, id, contextId, relationName, spinal_env_viewer_graph_service_1.SPINAL_RELATION_PTR_LST_TYPE);
             }
-            else {
-                id = spinal_env_viewer_graph_service_1.SpinalGraphService.createNode({
-                    name: node.name,
-                    type: constants_1.NETWORK_TYPE,
-                    color: node.color,
-                    isAutomate: node.isAutomate
-                }, new spinal_core_connectorjs_type_1.Model());
-                relationName = constants_1.NETWORK_RELATION;
+            catch (error) { }
+            if (node.children && node.children.length > 0) {
+                const promises = node.children.map(el => this._createNodes(contextId, el, id));
+                return Promise.all(promises).then((result) => {
+                    return _.flattenDeep(result);
+                });
             }
-            return this._addSpinalAttribute(id, node.namingConvention).then(() => __awaiter(this, void 0, void 0, function* () {
-                try {
-                    yield spinal_env_viewer_graph_service_1.SpinalGraphService.addChildInContext(parentNodeId, id, contextId, relationName, spinal_env_viewer_graph_service_1.SPINAL_RELATION_PTR_LST_TYPE);
-                }
-                catch (error) { }
-                if (node.children && node.children.length > 0) {
-                    const promises = node.children.map(el => this._createNodes(contextId, el, id));
-                    return Promise.all(promises).then((result) => {
-                        return _.flattenDeep(result);
-                    });
-                }
-                return spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(id);
-            }));
+            return spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(id);
         });
     }
     ////////////////////////////////////////////////////////////////////////////////
     ////                                PRIVATES                                  //
     ////////////////////////////////////////////////////////////////////////////////
     static _getItemPropertiesFormatted(model, dbIds, attributeName, namingConventionConfig) {
-        const promises = dbIds.map((dbid) => __awaiter(this, void 0, void 0, function* () {
+        const promises = dbIds.map(async (dbid) => {
             const obj = { model, dbId: dbid };
-            obj["property"] = yield AttributesUtilities_1.AttributesUtilities.findAttribute(model, dbid, attributeName);
+            obj["property"] = await AttributesUtilities_1.AttributesUtilities.findAttribute(model, dbid, attributeName);
             if (namingConventionConfig) {
-                const namingCProperty = yield AttributesUtilities_1.AttributesUtilities.findAttribute(model, dbid, namingConventionConfig.attributeName);
-                obj["namingConvention"] = yield this._getNamingConvention(namingCProperty, namingConventionConfig);
+                const namingCProperty = await AttributesUtilities_1.AttributesUtilities.findAttribute(model, dbid, namingConventionConfig.attributeName);
+                obj["namingConvention"] = await this._getNamingConvention(namingCProperty, namingConventionConfig);
             }
             return obj;
-        }));
+        });
         return Promise.all(promises);
     }
-    static _getTreeArray(items, equipments, attrConfig) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const tree = yield this._formatAutomateAttribute(items);
-            const invalids = [];
-            const valids = [];
-            const subList = _.chunk(equipments, 100);
-            const promises = subList.map(el => {
-                return this._formatEquipmentAttribute(tree, el, attrConfig);
-            });
-            return Promise.all(promises).then((result) => {
-                const resultFlatted = _.flattenDeep(result);
-                for (const item of resultFlatted) {
-                    if (item.parentId !== "noParent") {
-                        tree.push(item);
-                        valids.push(item);
-                    }
-                    else {
-                        invalids.push(item);
-                    }
+    static async _getTreeArray(items, equipments, attrConfig) {
+        const tree = await this._formatAutomateAttribute(items);
+        const invalids = [];
+        const valids = [];
+        const subList = _.chunk(equipments, 100);
+        const promises = subList.map(el => {
+            return this._formatEquipmentAttribute(tree, el, attrConfig);
+        });
+        return Promise.all(promises).then((result) => {
+            const resultFlatted = _.flattenDeep(result);
+            for (const item of resultFlatted) {
+                if (item.parentId !== "noParent") {
+                    tree.push(item);
+                    valids.push(item);
                 }
-                return {
-                    tree: tree,
-                    valids: valids,
-                    invalids: invalids
-                };
-            });
+                else {
+                    invalids.push(item);
+                }
+            }
+            return {
+                tree: tree,
+                valids: valids,
+                invalids: invalids
+            };
         });
     }
     static _formatAutomateAttribute(items) {
@@ -197,46 +213,42 @@ class GenerateNetworkTreeService {
         }
         return Promise.all(promises);
     }
-    static _formatItem(tree, element, attrConfig) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const obj = {
-                model: element.model,
-                namingConvention: element.namingConvention,
-                dbId: element.dbId,
-                externalId: element.externalId,
-                id: element.dbId,
-                children: [],
-                parentId: "noParent"
-            };
-            let parent = this.getElementAut(tree, element, attrConfig);
-            if (parent && parent.dbId !== obj.dbId) {
-                // console.log("parent found", parent.name);
-                obj.parentId = parent.id;
-            }
-            return obj;
-        });
+    static async _formatItem(tree, element, attrConfig) {
+        const obj = {
+            model: element.model,
+            namingConvention: element.namingConvention,
+            dbId: element.dbId,
+            externalId: element.externalId,
+            id: element.dbId,
+            children: [],
+            parentId: "noParent"
+        };
+        let parent = this.getElementAut(tree, element, attrConfig);
+        if (parent && parent.dbId !== obj.dbId) {
+            // console.log("parent found", parent.name);
+            obj.parentId = parent.id;
+        }
+        return obj;
     }
-    static _createBimObjectNode(_a) {
-        return __awaiter(this, arguments, void 0, function* ({ dbId, model, color, isAutomate }) {
-            const element = yield this._getBimObjectName({ dbId, model });
-            // const element = elements[0];
-            return bimObjectService.createBIMObject(element.dbId, element.name, model).then((node) => {
-                // const nodeId = node instanceof SpinalNode ? node.getId().get() : node.id.get();
-                const realNode = node instanceof spinal_env_viewer_graph_service_1.SpinalNode ? node : spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(node.id.get());
-                if (realNode.info.color) {
-                    realNode.info.color.set(color);
-                }
-                else {
-                    realNode.info.add_attr({ color: color });
-                }
-                if (realNode.info.isAutomate) {
-                    realNode.info.isAutomate.set(isAutomate);
-                }
-                else {
-                    realNode.info.add_attr({ isAutomate: isAutomate });
-                }
-                return realNode.getId().get();
-            });
+    static async _createBimObjectNode({ dbId, model, color, isAutomate }) {
+        const element = await this._getBimObjectName({ dbId, model });
+        // const element = elements[0];
+        return bimObjectService.createBIMObject(element.dbId, element.name, model).then((node) => {
+            // const nodeId = node instanceof SpinalNode ? node.getId().get() : node.id.get();
+            const realNode = node instanceof spinal_env_viewer_graph_service_1.SpinalNode ? node : spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(node.id.get());
+            if (realNode.info.color) {
+                realNode.info.color.set(color);
+            }
+            else {
+                realNode.info.add_attr({ color: color });
+            }
+            if (realNode.info.isAutomate) {
+                realNode.info.isAutomate.set(isAutomate);
+            }
+            else {
+                realNode.info.add_attr({ isAutomate: isAutomate });
+            }
+            return realNode.getId().get();
         });
     }
     static _getBimObjectName({ dbId, model }) {
@@ -292,24 +304,20 @@ class GenerateNetworkTreeService {
             })`);
         }
     }
-    static _getNamingConvention(property, namingConventionConfig) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (property && ((property.displayValue + '').length > 0)) {
-                const value = property.displayValue;
-                return namingConventionConfig.useAttrValue ? value : eval(`(${namingConventionConfig.personalized.callback})('${value}')`);
-            }
-        });
+    static async _getNamingConvention(property, namingConventionConfig) {
+        if (property && ((property.displayValue + '').length > 0)) {
+            const value = property.displayValue;
+            return namingConventionConfig.useAttrValue ? value : eval(`(${namingConventionConfig.personalized.callback})('${value}')`);
+        }
     }
-    static _addSpinalAttribute(id, namingConvention) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!namingConvention || namingConvention.length === 0)
-                return;
-            const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(id);
-            if (!realNode)
-                return;
-            return spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.addCategoryAttribute(realNode, constants_1.ATTRIBUTE_CATEGORY).then((attributeCategory) => {
-                return spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.addAttributeByCategory(realNode, attributeCategory, "namingConvention", namingConvention);
-            });
+    static async _addSpinalAttribute(id, namingConvention) {
+        if (!namingConvention || namingConvention.length === 0)
+            return;
+        const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(id);
+        if (!realNode)
+            return;
+        return spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.addCategoryAttribute(realNode, constants_1.ATTRIBUTE_CATEGORY).then((attributeCategory) => {
+            return spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.addAttributeByCategory(realNode, attributeCategory, "namingConvention", namingConvention);
         });
     }
 }

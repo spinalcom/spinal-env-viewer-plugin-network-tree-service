@@ -27,7 +27,6 @@ import * as _ from 'lodash';
 
 import { SpinalGraphService, SpinalNode, SpinalNodeRef, SPINAL_RELATION_PTR_LST_TYPE } from "spinal-env-viewer-graph-service";
 import { serviceDocumentation } from "spinal-env-viewer-plugin-documentation-service";
-import { SpinalAttribute } from "spinal-models-documentation";
 
 // import { NetworkTreeService } from "./NetworkTreeService";
 import { Model } from "spinal-core-connectorjs_type";
@@ -358,7 +357,7 @@ export default abstract class GenerateNetworkTreeService {
       }
    }
 
-   private static async _addSpinalAttribute(id: string, namingConvention: string): Promise<SpinalAttribute> {
+   private static async _addSpinalAttribute(id: string, namingConvention: string): Promise<ReturnType<typeof serviceDocumentation.addAttributeByCategory>> {
       if (!namingConvention || namingConvention.length === 0) return;
       const realNode = SpinalGraphService.getRealNode(id);
       if (!realNode) return;

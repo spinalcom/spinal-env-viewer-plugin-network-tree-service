@@ -22,15 +22,6 @@
  * with this file. If not, see
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.LinkNetworkTreeService = void 0;
 const spinal_env_viewer_graph_service_1 = require("spinal-env-viewer-graph-service");
@@ -40,21 +31,19 @@ const spinal_env_viewer_plugin_documentation_service_1 = require("spinal-env-vie
 const LinkBmsDevicesService_1 = require("./LinkBmsDevicesService");
 const spinal_model_bmsnetwork_1 = require("spinal-model-bmsnetwork");
 class LinkNetworkTreeService {
-    static createMaps(automateBims, profilItems) {
-        return __awaiter(this, void 0, void 0, function* () {
-            let map = new Map();
-            const promises = automateBims.map((el) => __awaiter(this, void 0, void 0, function* () {
-                return {
-                    key: el.id,
-                    values: yield this._getFormatedValues(el, profilItems)
-                };
-            }));
-            const obj = yield Promise.all(promises);
-            for (const iterator of obj) {
-                map.set(iterator.key, iterator.values);
-            }
-            return map;
+    static async createMaps(automateBims, profilItems) {
+        let map = new Map();
+        const promises = automateBims.map(async (el) => {
+            return {
+                key: el.id,
+                values: await this._getFormatedValues(el, profilItems)
+            };
         });
+        const obj = await Promise.all(promises);
+        for (const iterator of obj) {
+            map.set(iterator.key, iterator.values);
+        }
+        return map;
     }
     static linkNodes(resultMaps, deviceProfilId) {
         const promises = [];
@@ -63,98 +52,86 @@ class LinkNetworkTreeService {
         });
         return Promise.all(promises);
     }
-    static linkProfilToDevice(automateId, deviceProfilId, itemsValids) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const profilLinked = yield this.getProfilLinked(automateId);
-            if (profilLinked) {
-                // if(profilLinked === deviceProfilId) return;
-                yield this.unLinkDeviceToProfil(automateId, profilLinked);
-            }
-            return this._createRelationBetweenNodes(automateId, deviceProfilId, itemsValids);
-        });
+    static async linkProfilToDevice(automateId, deviceProfilId, itemsValids) {
+        const profilLinked = await this.getProfilLinked(automateId);
+        if (profilLinked) {
+            // if(profilLinked === deviceProfilId) return;
+            await this.unLinkDeviceToProfil(automateId, profilLinked);
+        }
+        return this._createRelationBetweenNodes(automateId, deviceProfilId, itemsValids);
     }
-    static linkAutomateItemToProfilItem(automateItemId, profilItemId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const children = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(automateItemId, [constants_1.OBJECT_TO_BACNET_ITEM_RELATION]);
-            if (children.length > 0) {
-                const itemLinkedId = children[0].id.get();
-                if (itemLinkedId === profilItemId)
-                    return;
-                yield this.unLinkAutomateItemToProfilItem(automateItemId, itemLinkedId);
-            }
-            try {
-                return spinal_env_viewer_graph_service_1.SpinalGraphService.addChild(automateItemId, profilItemId, constants_1.OBJECT_TO_BACNET_ITEM_RELATION, spinal_env_viewer_graph_service_1.SPINAL_RELATION_PTR_LST_TYPE);
-            }
-            catch (error) {
-            }
-        });
+    static async linkAutomateItemToProfilItem(automateItemId, profilItemId) {
+        const children = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(automateItemId, [constants_1.OBJECT_TO_BACNET_ITEM_RELATION]);
+        if (children.length > 0) {
+            const itemLinkedId = children[0].id.get();
+            if (itemLinkedId === profilItemId)
+                return;
+            await this.unLinkAutomateItemToProfilItem(automateItemId, itemLinkedId);
+        }
+        try {
+            return spinal_env_viewer_graph_service_1.SpinalGraphService.addChild(automateItemId, profilItemId, constants_1.OBJECT_TO_BACNET_ITEM_RELATION, spinal_env_viewer_graph_service_1.SPINAL_RELATION_PTR_LST_TYPE);
+        }
+        catch (error) {
+        }
     }
-    static getProfilLinked(automateId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const children = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(automateId, [constants_1.AUTOMATES_TO_PROFILE_RELATION]);
-            return children.length > 0 ? children[0].id.get() : undefined;
-        });
+    static async getProfilLinked(automateId) {
+        const children = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(automateId, [constants_1.AUTOMATES_TO_PROFILE_RELATION]);
+        return children.length > 0 ? children[0].id.get() : undefined;
     }
     ////
     // supprimer un profil d'un automate
-    static unLinkDeviceToProfil(automateId_1, argProfilId_1) {
-        return __awaiter(this, arguments, void 0, function* (automateId, argProfilId, removeAlsoBmsDevice = false) {
-            let profilId = argProfilId;
-            if (typeof profilId === "undefined") {
-                profilId = yield this.getProfilLinked(automateId);
+    static async unLinkDeviceToProfil(automateId, argProfilId, removeAlsoBmsDevice = false) {
+        let profilId = argProfilId;
+        if (typeof profilId === "undefined") {
+            profilId = await this.getProfilLinked(automateId);
+        }
+        if (!profilId)
+            return;
+        let deviceMap;
+        if (removeAlsoBmsDevice)
+            deviceMap = await this._getAutomateItemsMap(automateId, profilId);
+        const itemsValids = await this._getAutomateItems(automateId);
+        const promises = itemsValids.map(async (automateItem) => {
+            return this.unLinkAutomateItemToProfilItem(automateItem.id);
+        });
+        return Promise.all(promises).then(async () => {
+            await spinal_env_viewer_graph_service_1.SpinalGraphService.removeChild(automateId, profilId, constants_1.AUTOMATES_TO_PROFILE_RELATION, spinal_env_viewer_graph_service_1.SPINAL_RELATION_PTR_LST_TYPE);
+            if (removeAlsoBmsDevice) {
+                const bmsDevicesWithTheSameProfil = await this.getBmsDeviceWithTheSameProfil(automateId, profilId);
+                const prom = bmsDevicesWithTheSameProfil.map(async (device) => {
+                    const contextId = this.getBmsDeviceContextId(device);
+                    return LinkBmsDevicesService_1.LinkBmsDeviceService.unLinkBmsDeviceToBimDevices(contextId, device.id.get(), automateId, profilId, deviceMap);
+                });
+                await Promise.all(prom);
             }
-            if (!profilId)
-                return;
-            let deviceMap;
-            if (removeAlsoBmsDevice)
-                deviceMap = yield this._getAutomateItemsMap(automateId, profilId);
-            const itemsValids = yield this._getAutomateItems(automateId);
-            const promises = itemsValids.map((automateItem) => __awaiter(this, void 0, void 0, function* () {
-                return this.unLinkAutomateItemToProfilItem(automateItem.id);
-            }));
-            return Promise.all(promises).then(() => __awaiter(this, void 0, void 0, function* () {
-                yield spinal_env_viewer_graph_service_1.SpinalGraphService.removeChild(automateId, profilId, constants_1.AUTOMATES_TO_PROFILE_RELATION, spinal_env_viewer_graph_service_1.SPINAL_RELATION_PTR_LST_TYPE);
-                if (removeAlsoBmsDevice) {
-                    const bmsDevicesWithTheSameProfil = yield this.getBmsDeviceWithTheSameProfil(automateId, profilId);
-                    const prom = bmsDevicesWithTheSameProfil.map((device) => __awaiter(this, void 0, void 0, function* () {
-                        const contextId = this.getBmsDeviceContextId(device);
-                        return LinkBmsDevicesService_1.LinkBmsDeviceService.unLinkBmsDeviceToBimDevices(contextId, device.id.get(), automateId, profilId, deviceMap);
-                    }));
-                    yield Promise.all(prom);
-                }
-                return true;
-            }));
+            return true;
         });
     }
-    static unLinkAutomateItemToProfilItem(automateItemId, profilItemId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (typeof profilItemId !== "undefined") {
-                return spinal_env_viewer_graph_service_1.SpinalGraphService.removeChild(automateItemId, profilItemId, constants_1.OBJECT_TO_BACNET_ITEM_RELATION, spinal_env_viewer_graph_service_1.SPINAL_RELATION_PTR_LST_TYPE);
-            }
-            const children = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(automateItemId, [constants_1.OBJECT_TO_BACNET_ITEM_RELATION]);
-            return Promise.all(children.map(el => spinal_env_viewer_graph_service_1.SpinalGraphService.removeChild(automateItemId, el.id.get(), constants_1.OBJECT_TO_BACNET_ITEM_RELATION, spinal_env_viewer_graph_service_1.SPINAL_RELATION_PTR_LST_TYPE)));
-        });
+    static async unLinkAutomateItemToProfilItem(automateItemId, profilItemId) {
+        if (typeof profilItemId !== "undefined") {
+            return spinal_env_viewer_graph_service_1.SpinalGraphService.removeChild(automateItemId, profilItemId, constants_1.OBJECT_TO_BACNET_ITEM_RELATION, spinal_env_viewer_graph_service_1.SPINAL_RELATION_PTR_LST_TYPE);
+        }
+        const children = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(automateItemId, [constants_1.OBJECT_TO_BACNET_ITEM_RELATION]);
+        return Promise.all(children.map(el => spinal_env_viewer_graph_service_1.SpinalGraphService.removeChild(automateItemId, el.id.get(), constants_1.OBJECT_TO_BACNET_ITEM_RELATION, spinal_env_viewer_graph_service_1.SPINAL_RELATION_PTR_LST_TYPE)));
     }
-    static getDeviceAndProfilData(automateId, argProfilId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            const automateInfo = ((_a = spinal_env_viewer_graph_service_1.SpinalGraphService.getInfo(automateId)) === null || _a === void 0 ? void 0 : _a.get()) || {};
-            const res = { valids: [], invalidAutomateItems: [], invalidProfileItems: [], automate: automateInfo };
-            const profilId = argProfilId || (yield this.getProfilLinked(automateId));
-            const automateItems = yield this._getAutomateItems(automateId);
-            let profilItems = yield DeviceProfileUtilities_1.DeviceProfileUtilities.getItemsList(profilId);
-            // const promises = automateItems.map(el => SpinalGraphService.getChildren(el.id,[this.OBJECT_TO_BACNET_ITEM_RELATION]));
-            return this._waitForEach(automateItems, profilItems, res).then((result) => {
-                res.invalidProfileItems = result;
-                return res;
-            });
+    static async getDeviceAndProfilData(automateId, argProfilId) {
+        var _a;
+        const automateInfo = ((_a = spinal_env_viewer_graph_service_1.SpinalGraphService.getInfo(automateId)) === null || _a === void 0 ? void 0 : _a.get()) || {};
+        const res = { valids: [], invalidAutomateItems: [], invalidProfileItems: [], automate: automateInfo };
+        const profilId = argProfilId || await this.getProfilLinked(automateId);
+        const automateItems = await this._getAutomateItems(automateId);
+        let profilItems = await DeviceProfileUtilities_1.DeviceProfileUtilities.getItemsList(profilId);
+        // const promises = automateItems.map(el => SpinalGraphService.getChildren(el.id,[this.OBJECT_TO_BACNET_ITEM_RELATION]));
+        return this._waitForEach(automateItems, profilItems, res).then((result) => {
+            res.invalidProfileItems = result;
+            return res;
         });
     }
     static _getAutomateItemsMap(automateId, profilId) {
         const bimDeviceMap = new Map();
         return this.getDeviceAndProfilData(automateId, profilId).then((result) => {
-            const promises = result.valids.map((_a) => __awaiter(this, [_a], void 0, function* ({ automateItem, profileItem }) {
-                const attrs = yield DeviceProfileUtilities_1.DeviceProfileUtilities.getMeasures(profileItem.id);
+            const promises = result.valids.map(async ({ automateItem, profileItem }) => {
+                const attrs = await DeviceProfileUtilities_1.DeviceProfileUtilities.getMeasures(profileItem.id);
                 for (const attr of attrs) {
                     attr.parentId = automateItem.id;
                     const key = `${attr.typeId}_${(parseInt(attr.IDX) + 1)}`;
@@ -163,7 +140,7 @@ class LinkNetworkTreeService {
                     bimDeviceMap.set(key, value);
                 }
                 return;
-            }));
+            });
             return Promise.all(promises).then(() => {
                 return bimDeviceMap;
             });
@@ -200,18 +177,18 @@ class LinkNetworkTreeService {
     }
     static _getAutomateItems(automateId) {
         return spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(automateId, [constants_1.NETWORK_BIMOJECT_RELATION]).then((bimObjects) => {
-            const promises = bimObjects.map((el) => __awaiter(this, void 0, void 0, function* () {
+            const promises = bimObjects.map(async (el) => {
                 const temp = el.get();
-                temp.namingConvention = yield this._getNamingConvention(temp.id, constants_1.ATTRIBUTE_CATEGORY);
+                temp.namingConvention = await this._getNamingConvention(temp.id, constants_1.ATTRIBUTE_CATEGORY);
                 return temp;
-            }));
+            });
             return Promise.all(promises);
         });
     }
     static _formatVirtualAutomates(profilItems) {
         const object = {};
-        const promises = profilItems.map((temp) => __awaiter(this, void 0, void 0, function* () {
-            const namingConvention = yield this._getNamingConvention(temp.id, constants_1.ATTRIBUTE_CATEGORY);
+        const promises = profilItems.map(async (temp) => {
+            const namingConvention = await this._getNamingConvention(temp.id, constants_1.ATTRIBUTE_CATEGORY);
             if (namingConvention) {
                 namingConvention.split("/").forEach(namingC => {
                     const tempCopy = Object.assign({}, temp);
@@ -222,7 +199,7 @@ class LinkNetworkTreeService {
             return;
             // temp.namingConvention = namingConvention;
             // return object[namingConvention] = temp;
-        }));
+        });
         return Promise.all(promises).then(() => {
             return object;
         });
@@ -230,11 +207,11 @@ class LinkNetworkTreeService {
     // old version of _formatVirtualAutomates
     static _formatVirtualAutomatesWithOutSplit(profilItems) {
         const object = {};
-        const promises = profilItems.map((temp) => __awaiter(this, void 0, void 0, function* () {
-            const namingConvention = yield this._getNamingConvention(temp.id, constants_1.ATTRIBUTE_CATEGORY);
+        const promises = profilItems.map(async (temp) => {
+            const namingConvention = await this._getNamingConvention(temp.id, constants_1.ATTRIBUTE_CATEGORY);
             temp.namingConvention = namingConvention;
             return object[namingConvention] = temp;
-        }));
+        });
         return Promise.all(promises).then(() => {
             return object;
         });
@@ -251,20 +228,18 @@ class LinkNetworkTreeService {
     //       return obj;
     //    })
     // }
-    static _getNamingConvention(nodeId, categoryName) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(nodeId);
-            if (realNode) {
-                const attributes = yield spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.getAttributesByCategory(realNode, categoryName);
-                if (attributes && attributes.length > 0) {
-                    const attr = attributes.find(el => el.label.get().trim().toLowerCase() === "namingConvention".toLocaleLowerCase());
-                    if (attr) {
-                        const value = attr.value.get();
-                        return value.toString().trim().toLowerCase();
-                    }
+    static async _getNamingConvention(nodeId, categoryName) {
+        const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(nodeId);
+        if (realNode) {
+            const attributes = await spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.getAttributesByCategory(realNode, categoryName);
+            if (attributes && attributes.length > 0) {
+                const attr = attributes.find(el => el.label.get().trim().toLowerCase() === "namingConvention".toLocaleLowerCase());
+                if (attr) {
+                    const value = attr.value.get();
+                    return value.toString().trim().toLowerCase();
                 }
             }
-        });
+        }
     }
     static _createRelationBetweenNodes(automateId, deviceProfilId, itemsValids) {
         const promises = itemsValids.map(({ automateItem, profileItem }) => {
@@ -276,8 +251,8 @@ class LinkNetworkTreeService {
     }
     static _waitForEach(automateItems, argProfilItems, res) {
         let profilItems = argProfilItems;
-        const promises = automateItems.map((automateItem) => __awaiter(this, void 0, void 0, function* () {
-            const children = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(automateItem.id, [constants_1.OBJECT_TO_BACNET_ITEM_RELATION]);
+        const promises = automateItems.map(async (automateItem) => {
+            const children = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(automateItem.id, [constants_1.OBJECT_TO_BACNET_ITEM_RELATION]);
             const child = children[0] && children[0].get();
             if (child) {
                 res.valids.push({ automateItem, profileItem: child });
@@ -292,20 +267,18 @@ class LinkNetworkTreeService {
                 res.invalidAutomateItems.push(automateItem);
             }
             return true;
-        }));
+        });
         return Promise.all(promises).then(() => {
             return profilItems;
         });
     }
-    static getBmsDeviceWithTheSameProfil(bimDeviceId, profilId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const bmsDevices = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(bimDeviceId, [spinal_model_bmsnetwork_1.SpinalBmsDevice.relationName]);
-            // console.log("bmsDevices", bmsDevices)
-            return bmsDevices.filter(device => {
-                const ids = spinal_env_viewer_graph_service_1.SpinalGraphService.getChildrenIds(device.id.get());
-                // console.log("ids", ids, profilId);
-                return ids.findIndex(id => id === profilId) !== -1;
-            });
+    static async getBmsDeviceWithTheSameProfil(bimDeviceId, profilId) {
+        const bmsDevices = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(bimDeviceId, [spinal_model_bmsnetwork_1.SpinalBmsDevice.relationName]);
+        // console.log("bmsDevices", bmsDevices)
+        return bmsDevices.filter(device => {
+            const ids = spinal_env_viewer_graph_service_1.SpinalGraphService.getChildrenIds(device.id.get());
+            // console.log("ids", ids, profilId);
+            return ids.findIndex(id => id === profilId) !== -1;
         });
     }
     static getBmsDeviceContextId(nodeRef) {

@@ -22,23 +22,47 @@
  * with this file. If not, see
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DeviceProfileUtilities = void 0;
 const spinal_env_viewer_graph_service_1 = require("spinal-env-viewer-graph-service");
 const device_profile_constants_1 = require("../data/device_profile_constants");
 const spinal_env_viewer_plugin_documentation_service_1 = require("spinal-env-viewer-plugin-documentation-service");
 const constants_1 = require("../data/constants");
-const bacnet = require("bacstack");
-const _ = require("lodash");
+const bacnet = __importStar(require("bacstack"));
+const _ = __importStar(require("lodash"));
 class DeviceProfileUtilities {
     static getDevicesContexts() {
         const result = spinal_env_viewer_graph_service_1.SpinalGraphService.getContextWithType(this.DEVICE_PROFILE_CONTEXT_NAME);
@@ -88,20 +112,20 @@ class DeviceProfileUtilities {
     }
     static getDeviceContextTreeStructure() {
         const contexts = this.getDevicesContexts();
-        const promises = contexts.map((el) => __awaiter(this, void 0, void 0, function* () {
-            const profils = yield this.getDeviceProfiles(el.id);
-            const profilPromises = profils.map((profil) => __awaiter(this, void 0, void 0, function* () {
-                const devices = yield this.getDevices(profil.id);
-                const itemsPromises = devices.map((device) => __awaiter(this, void 0, void 0, function* () {
-                    device['itemList'] = yield this.getItemsList(device.id);
+        const promises = contexts.map(async (el) => {
+            const profils = await this.getDeviceProfiles(el.id);
+            const profilPromises = profils.map(async (profil) => {
+                const devices = await this.getDevices(profil.id);
+                const itemsPromises = devices.map(async (device) => {
+                    device['itemList'] = await this.getItemsList(device.id);
                     return device;
-                }));
-                profil['devices'] = yield Promise.all(itemsPromises);
+                });
+                profil['devices'] = await Promise.all(itemsPromises);
                 return profil;
-            }));
-            el['profils'] = yield Promise.all(profilPromises);
+            });
+            el['profils'] = await Promise.all(profilPromises);
             return el;
-        }));
+        });
         return Promise.all(promises);
     }
     static getItemIO(nodeId) {
@@ -110,9 +134,9 @@ class DeviceProfileUtilities {
         return Promise.all([inputsPromises, outputsPromises]).then((result) => {
             // console.log("[input, output]", result);
             const children = _.flattenDeep(result);
-            const promises = children.map((child) => __awaiter(this, void 0, void 0, function* () {
+            const promises = children.map(async (child) => {
                 const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(child.id);
-                const attributes = yield spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.getAttributesByCategory(realNode, constants_1.ATTRIBUTE_CATEGORY);
+                const attributes = await spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.getAttributesByCategory(realNode, constants_1.ATTRIBUTE_CATEGORY);
                 // console.log("attributes", attributes)
                 const obj = {
                     nodeId: child.id
@@ -121,103 +145,91 @@ class DeviceProfileUtilities {
                     obj[el.label.get()] = el.value.get();
                 });
                 return obj;
-            }));
+            });
             return Promise.all(promises);
         });
     }
-    static getMeasures(nodeId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c, _d;
-            const supervisions = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(nodeId, [this.ITEMS_TO_SUPERVISION]);
-            const measures = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren((_b = (_a = supervisions[0]) === null || _a === void 0 ? void 0 : _a.id) === null || _b === void 0 ? void 0 : _b.get(), [this.SUPERVISION_TO_MEASURES]);
-            const children = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren((_d = (_c = measures[0]) === null || _c === void 0 ? void 0 : _c.id) === null || _d === void 0 ? void 0 : _d.get(), [this.MEASURE_TO_ITEMS]);
-            const promises = children.map((child) => __awaiter(this, void 0, void 0, function* () {
-                const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(child.id.get());
-                const attributes = yield spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.getAttributesByCategory(realNode, constants_1.ATTRIBUTE_CATEGORY);
-                // console.log("attributes", attributes)
-                const obj = {
-                    nodeId: child.id.get(),
-                    typeId: this._getBacnetObjectType(child.type.get())
-                };
-                for (const el of attributes) {
-                    obj[el.label.get()] = el.value.get();
-                }
-                // attributes.forEach(el => {
-                // })
-                return obj;
-            }));
-            return Promise.all(promises).then((res) => {
-                return res;
-                // return result.flat();
-            });
-        });
-    }
-    static getGlobalBacnetValuesNode(profilId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(profilId, [this.PROFIL_TO_BACNET_VALUES_RELATION]).then((result) => {
-                return result[0];
-            });
-        });
-    }
-    static getProfilBacnetValues(profilId, profilContextId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (typeof profilContextId === "undefined" || profilContextId.trim().length === 0) {
-                profilContextId = this.getProfilContextId(profilId);
+    static async getMeasures(nodeId) {
+        var _a, _b, _c, _d;
+        const supervisions = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(nodeId, [this.ITEMS_TO_SUPERVISION]);
+        const measures = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren((_b = (_a = supervisions[0]) === null || _a === void 0 ? void 0 : _a.id) === null || _b === void 0 ? void 0 : _b.get(), [this.SUPERVISION_TO_MEASURES]);
+        const children = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren((_d = (_c = measures[0]) === null || _c === void 0 ? void 0 : _c.id) === null || _d === void 0 ? void 0 : _d.get(), [this.MEASURE_TO_ITEMS]);
+        const promises = children.map(async (child) => {
+            const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(child.id.get());
+            const attributes = await spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.getAttributesByCategory(realNode, constants_1.ATTRIBUTE_CATEGORY);
+            // console.log("attributes", attributes)
+            const obj = {
+                nodeId: child.id.get(),
+                typeId: this._getBacnetObjectType(child.type.get())
+            };
+            for (const el of attributes) {
+                obj[el.label.get()] = el.value.get();
             }
-            const bacnetValuesNodeRef = yield this.getGlobalBacnetValuesNode(profilId);
-            if (!profilContextId)
-                return;
-            const startId = (bacnetValuesNodeRef === null || bacnetValuesNodeRef === void 0 ? void 0 : bacnetValuesNodeRef.id.get()) || profilId;
-            const bacnetValues = yield spinal_env_viewer_graph_service_1.SpinalGraphService.findInContext(startId, profilContextId, (node) => {
-                if (this.BACNET_VALUES_TYPES.indexOf(node.getType().get()) !== -1) {
-                    spinal_env_viewer_graph_service_1.SpinalGraphService._addNode(node);
-                    return true;
-                }
-                return false;
-            });
-            return bacnetValues.map(el => {
-                const info = el.get();
-                info.typeId = this._getBacnetObjectType(el.type.get());
-                return info;
-            });
+            // attributes.forEach(el => {
+            // })
+            return obj;
+        });
+        return Promise.all(promises).then((res) => {
+            return res;
+            // return result.flat();
         });
     }
-    static getBacnetValuesMap(profilId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (this.profilsMaps.get(profilId)) {
-                return this.profilsMaps.get(profilId);
+    static async getGlobalBacnetValuesNode(profilId) {
+        return spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(profilId, [this.PROFIL_TO_BACNET_VALUES_RELATION]).then((result) => {
+            return result[0];
+        });
+    }
+    static async getProfilBacnetValues(profilId, profilContextId) {
+        if (typeof profilContextId === "undefined" || profilContextId.trim().length === 0) {
+            profilContextId = this.getProfilContextId(profilId);
+        }
+        const bacnetValuesNodeRef = await this.getGlobalBacnetValuesNode(profilId);
+        if (!profilContextId)
+            return;
+        const startId = (bacnetValuesNodeRef === null || bacnetValuesNodeRef === void 0 ? void 0 : bacnetValuesNodeRef.id.get()) || profilId;
+        const bacnetValues = await spinal_env_viewer_graph_service_1.SpinalGraphService.findInContext(startId, profilContextId, (node) => {
+            if (this.BACNET_VALUES_TYPES.indexOf(node.getType().get()) !== -1) {
+                spinal_env_viewer_graph_service_1.SpinalGraphService._addNode(node);
+                return true;
             }
-            const bimDeviceMap = new Map();
-            const attrs = yield this.getProfilBacnetValues(profilId);
-            for (const attr of attrs) {
-                bimDeviceMap.set(`${attr.typeId}_${(parseInt(attr.IDX) + 1)}`, attr);
+            return false;
+        });
+        return bacnetValues.map(el => {
+            const info = el.get();
+            info.typeId = this._getBacnetObjectType(el.type.get());
+            return info;
+        });
+    }
+    static async getBacnetValuesMap(profilId) {
+        if (this.profilsMaps.get(profilId)) {
+            return this.profilsMaps.get(profilId);
+        }
+        const bimDeviceMap = new Map();
+        const attrs = await this.getProfilBacnetValues(profilId);
+        for (const attr of attrs) {
+            bimDeviceMap.set(`${attr.typeId}_${(parseInt(attr.IDX) + 1)}`, attr);
+        }
+        this.profilsMaps.set(profilId, bimDeviceMap);
+        return bimDeviceMap;
+    }
+    static async getGlobalSupervisionNode(profilId) {
+        return spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(profilId, [this.PROFIL_TO_GLOBAL_SUPERVISION_RELATION]).then((result) => {
+            return result[0];
+        });
+    }
+    static async getIntervalNodes(profilId, contexId) {
+        if (!contexId)
+            contexId = this.getProfilContextId(profilId);
+        const supervisionNode = await this.getGlobalSupervisionNode(profilId);
+        if (!supervisionNode)
+            return;
+        return spinal_env_viewer_graph_service_1.SpinalGraphService.findInContext(supervisionNode.id.get(), contexId, (node) => {
+            if (node.getType().get() === this.SUPERVISION_INTERVAL_TIME_TYPE) {
+                //@ts-ignore
+                spinal_env_viewer_graph_service_1.SpinalGraphService._addNode(node);
+                return true;
             }
-            this.profilsMaps.set(profilId, bimDeviceMap);
-            return bimDeviceMap;
-        });
-    }
-    static getGlobalSupervisionNode(profilId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(profilId, [this.PROFIL_TO_GLOBAL_SUPERVISION_RELATION]).then((result) => {
-                return result[0];
-            });
-        });
-    }
-    static getIntervalNodes(profilId, contexId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            if (!contexId)
-                contexId = this.getProfilContextId(profilId);
-            const supervisionNode = yield this.getGlobalSupervisionNode(profilId);
-            if (!supervisionNode)
-                return;
-            return spinal_env_viewer_graph_service_1.SpinalGraphService.findInContext(supervisionNode.id.get(), contexId, (node) => {
-                if (node.getType().get() === this.SUPERVISION_INTERVAL_TIME_TYPE) {
-                    //@ts-ignore
-                    spinal_env_viewer_graph_service_1.SpinalGraphService._addNode(node);
-                    return true;
-                }
-                return false;
-            });
+            return false;
         });
     }
     static _getBacnetObjectType(type) {
@@ -234,126 +246,104 @@ class DeviceProfileUtilities {
             return info && info.type.get() === this.DEVICE_PROFILE_CONTEXT_NAME;
         });
     }
-    static getGlobalMeasureNode(profileId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const supervision = yield this.getGlobalSupervisionNode(profileId);
-            if (!supervision)
-                return;
-            const measures = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(supervision.id.get(), [this.GLOBAL_MEASURES_RELATION]);
-            return measures[0];
-        });
+    static async getGlobalMeasureNode(profileId) {
+        const supervision = await this.getGlobalSupervisionNode(profileId);
+        if (!supervision)
+            return;
+        const measures = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(supervision.id.get(), [this.GLOBAL_MEASURES_RELATION]);
+        return measures[0];
     }
-    static getGlobalAlarmNode(profileId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const supervision = yield this.getGlobalSupervisionNode(profileId);
-            if (!supervision)
-                return;
-            const alarms = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(supervision.id.get(), [this.GLOBAL_ALARMS_RELATION]);
-            return alarms[0];
-        });
+    static async getGlobalAlarmNode(profileId) {
+        const supervision = await this.getGlobalSupervisionNode(profileId);
+        if (!supervision)
+            return;
+        const alarms = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(supervision.id.get(), [this.GLOBAL_ALARMS_RELATION]);
+        return alarms[0];
     }
-    static getGlobalCommandNode(profileId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const supervision = yield this.getGlobalSupervisionNode(profileId);
-            if (!supervision)
-                return;
-            const commands = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(supervision.id.get(), [this.GLOBAL_COMMANDS_RELATION]);
-            return commands[0];
-        });
+    static async getGlobalCommandNode(profileId) {
+        const supervision = await this.getGlobalSupervisionNode(profileId);
+        if (!supervision)
+            return;
+        const commands = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(supervision.id.get(), [this.GLOBAL_COMMANDS_RELATION]);
+        return commands[0];
     }
-    static getMeasuresDetails(profileId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const node = yield this.getGlobalMeasureNode(profileId);
-            if (!node)
-                return {};
-            return this._getNodeIntervalDetails(node.id.get());
-        });
-    }
-    static getAlarmsDetails(profileId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const node = yield this.getGlobalAlarmNode(profileId);
-            if (!node)
-                return {};
-            return this._getNodeIntervalDetails(node.id.get());
-        });
-    }
-    static getCommandsDetails(profileId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const node = yield this.getGlobalMeasureNode(profileId);
-            if (!node)
-                return {};
+    static async getMeasuresDetails(profileId) {
+        const node = await this.getGlobalMeasureNode(profileId);
+        if (!node)
             return {};
-        });
+        return this._getNodeIntervalDetails(node.id.get());
     }
-    static getGlobalSupervisionDetails(profileId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return {
-                measures: yield this.getMeasuresDetails(profileId),
-                alarms: yield this.getAlarmsDetails(profileId),
-                commands: yield this.getCommandsDetails(profileId)
-            };
-        });
+    static async getAlarmsDetails(profileId) {
+        const node = await this.getGlobalAlarmNode(profileId);
+        if (!node)
+            return {};
+        return this._getNodeIntervalDetails(node.id.get());
+    }
+    static async getCommandsDetails(profileId) {
+        const node = await this.getGlobalMeasureNode(profileId);
+        if (!node)
+            return {};
+        return {};
+    }
+    static async getGlobalSupervisionDetails(profileId) {
+        return {
+            measures: await this.getMeasuresDetails(profileId),
+            alarms: await this.getAlarmsDetails(profileId),
+            commands: await this.getCommandsDetails(profileId)
+        };
     }
     ////////////////////////////////////////////////////////
     //                            PRIVATES                //
     ////////////////////////////////////////////////////////
-    static _getNodeIntervalDetails(nodeId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const intervalsNodes = yield this._getNodeIntervals(nodeId);
-            const promises = intervalsNodes.map((el) => __awaiter(this, void 0, void 0, function* () {
-                return {
-                    monitoring: yield this._getSharedAttribute(el),
-                    children: yield this._getEndpointsObjectIds(el),
-                };
-            }));
-            return Promise.all(promises)
-                .then((result) => {
-                return result;
-            })
-                .catch((err) => {
-                console.error(err);
-                return [];
-            });
+    static async _getNodeIntervalDetails(nodeId) {
+        const intervalsNodes = await this._getNodeIntervals(nodeId);
+        const promises = intervalsNodes.map(async (el) => {
+            return {
+                monitoring: await this._getSharedAttribute(el),
+                children: await this._getEndpointsObjectIds(el),
+            };
+        });
+        return Promise.all(promises)
+            .then((result) => {
+            return result;
+        })
+            .catch((err) => {
+            console.error(err);
+            return [];
         });
     }
     static _getNodeIntervals(nodeId) {
         return spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(nodeId, []);
     }
-    static _getSharedAttribute(intervalNode) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(intervalNode.id.get());
-            const attrs = yield spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.getAttributesByCategory(realNode, "Supervision");
-            const obj = {};
-            for (let i = 0; i < attrs.length; i++) {
-                const element = attrs[i];
-                obj[element.label.get()] = element.value.get();
-            }
-            return obj;
+    static async _getSharedAttribute(intervalNode) {
+        const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(intervalNode.id.get());
+        const attrs = await spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.getAttributesByCategory(realNode, "Supervision");
+        const obj = {};
+        for (let i = 0; i < attrs.length; i++) {
+            const element = attrs[i];
+            obj[element.label.get()] = element.value.get();
+        }
+        return obj;
+    }
+    static async _getEndpointsObjectIds(intervalNode) {
+        const nodeId = intervalNode.id.get();
+        const profilItems = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(nodeId, ["hasIntervalTime"]);
+        const promises = profilItems.map(async (profilItem) => {
+            return {
+                instance: await this._getIDX(profilItem.id.get()),
+                type: this._getBacnetObjectType(profilItem.type.get()),
+            };
+        });
+        return Promise.all(promises).then((result) => {
+            return _.flattenDeep(result);
         });
     }
-    static _getEndpointsObjectIds(intervalNode) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const nodeId = intervalNode.id.get();
-            const profilItems = yield spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(nodeId, ["hasIntervalTime"]);
-            const promises = profilItems.map((profilItem) => __awaiter(this, void 0, void 0, function* () {
-                return {
-                    instance: yield this._getIDX(profilItem.id.get()),
-                    type: this._getBacnetObjectType(profilItem.type.get()),
-                };
-            }));
-            return Promise.all(promises).then((result) => {
-                return _.flattenDeep(result);
-            });
-        });
-    }
-    static _getIDX(nodeId) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(nodeId);
-            const attrs = yield spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.getAttributesByCategory(realNode, "default");
-            const found = attrs.find((attr) => attr.label.get() === "IDX");
-            if (found)
-                return parseInt(found.value.get()) + 1;
-        });
+    static async _getIDX(nodeId) {
+        const realNode = spinal_env_viewer_graph_service_1.SpinalGraphService.getRealNode(nodeId);
+        const attrs = await spinal_env_viewer_plugin_documentation_service_1.serviceDocumentation.getAttributesByCategory(realNode, "default");
+        const found = attrs.find((attr) => attr.label.get() === "IDX");
+        if (found)
+            return parseInt(found.value.get()) + 1;
     }
 }
 exports.DeviceProfileUtilities = DeviceProfileUtilities;
