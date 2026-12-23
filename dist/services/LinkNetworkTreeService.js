@@ -30,6 +30,7 @@ const constants_1 = require("../data/constants");
 const spinal_env_viewer_plugin_documentation_service_1 = require("spinal-env-viewer-plugin-documentation-service");
 const LinkBmsDevicesService_1 = require("./LinkBmsDevicesService");
 const spinal_model_bmsnetwork_1 = require("spinal-model-bmsnetwork");
+const childrenIds_1 = require("../utilities/childrenIds");
 class LinkNetworkTreeService {
     static async createMaps(automateBims, profilItems) {
         let map = new Map();
@@ -275,8 +276,10 @@ class LinkNetworkTreeService {
     static async getBmsDeviceWithTheSameProfil(bimDeviceId, profilId) {
         const bmsDevices = await spinal_env_viewer_graph_service_1.SpinalGraphService.getChildren(bimDeviceId, [spinal_model_bmsnetwork_1.SpinalBmsDevice.relationName]);
         // console.log("bmsDevices", bmsDevices)
-        return bmsDevices.filter(device => {
-            const ids = spinal_env_viewer_graph_service_1.SpinalGraphService.getChildrenIds(device.id.get());
+        // (a device past 256 children does not list them with its node on a converted hub: asked to the hub)
+        const idsOfDevices = await Promise.all(bmsDevices.map(device => (0, childrenIds_1.childrenIdsOfId)(device.id.get())));
+        return bmsDevices.filter((device, index) => {
+            const ids = idsOfDevices[index];
             // console.log("ids", ids, profilId);
             return ids.findIndex(id => id === profilId) !== -1;
         });

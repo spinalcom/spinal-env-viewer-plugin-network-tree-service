@@ -30,6 +30,7 @@ import { NETWORK_BIMOJECT_RELATION, AUTOMATES_TO_PROFILE_RELATION, OBJECT_TO_BAC
 import { serviceDocumentation } from "spinal-env-viewer-plugin-documentation-service";
 import { LinkBmsDeviceService } from './LinkBmsDevicesService';
 import { SpinalBmsDevice } from 'spinal-model-bmsnetwork';
+import { childrenIdsOfId } from '../utilities/childrenIds';
 
 
 export default abstract class LinkNetworkTreeService {
@@ -349,8 +350,10 @@ export default abstract class LinkNetworkTreeService {
    public static async getBmsDeviceWithTheSameProfil(bimDeviceId: string, profilId: string): Promise<SpinalNodeRef[]> {
       const bmsDevices = await SpinalGraphService.getChildren(bimDeviceId, [SpinalBmsDevice.relationName]);
       // console.log("bmsDevices", bmsDevices)
-      return bmsDevices.filter(device => {
-         const ids = SpinalGraphService.getChildrenIds(device.id.get());
+      // (a device past 256 children does not list them with its node on a converted hub: asked to the hub)
+      const idsOfDevices = await Promise.all(bmsDevices.map(device => childrenIdsOfId(device.id.get())));
+      return bmsDevices.filter((device, index) => {
+         const ids = idsOfDevices[index];
          // console.log("ids", ids, profilId);
 
          return ids.findIndex(id => id === profilId) !== -1;
